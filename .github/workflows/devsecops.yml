@@ -42,7 +42,8 @@ jobs:
           docker build -t student-service:${{ github.sha }} .
 
       - name: Trivy Security Scan
-        uses: aquasecurity/trivy-action@0.33.1
+        uses: aquasecurity/trivy-action@v0.36.0
+        
         with:
           image-ref: 'student-service:${{ github.sha }}'
           format: 'table'
@@ -72,4 +73,3 @@ jobs:
 
           docker push \
             $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
-            
