@@ -1,0 +1,151 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Management</title>
+    <style>
+        body { font-family: Arial; margin: 40px; }
+        input, button { padding: 8px; margin: 5px; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #ccc; padding: 10px; }
+        th { background: #173b63; color: white; }
+    </style>
+</head>
+<body>
+
+<h1>OUSL Student Management</h1>
+<p>BSE 6369 - Cloud Computing</p>
+
+<button onclick="checkHealth()">Check Database Health</button>
+<p id="health"></p>
+
+<h2>Add / Update Student</h2>
+
+<input type="hidden" id="id">
+<input id="reg" placeholder="Registration No.">
+<input id="name" placeholder="Student Name">
+<input id="email" placeholder="Email">
+<input id="course" placeholder="Course">
+
+<button onclick="saveStudent()">Save</button>
+<button onclick="clearForm()">Clear</button>
+
+<h2>Student Records</h2>
+
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Registration No.</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Course</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody id="students"></tbody>
+</table>
+
+<script>
+const api = "/api/students";
+const el = id => document.getElementById(id);
+
+// READ
+async function loadStudents() {
+    const res = await fetch(api);
+    const data = await res.json();
+    el("students").replaceChildren();
+
+    data.forEach(s => {
+        const row = el("students").insertRow();
+
+        [s.id, s.registrationNumber, s.name,
+         s.email, s.course].forEach(value => {
+            row.insertCell().textContent = value;
+        });
+
+        row.insertCell().innerHTML = `
+            <button onclick="editStudent(${s.id})">Edit</button>
+            <button onclick="deleteStudent(${s.id})">Delete</button>
+        `;
+    });
+}
+
+// CREATE AND UPDATE
+async function saveStudent() {
+    const id = el("id").value;
+
+    const student = {
+        registrationNumber: el("reg").value,
+        name: el("name").value,
+        email: el("email").value,
+        course: el("course").value
+    };
+
+    const res = await fetch(id ? api + "/" + id : api, {
+        method: id ? "PUT" : "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(student)
+    });
+
+    if (res.ok) {
+        clearForm();
+        loadStudents();
+    } else {
+        const error = await res.json();
+        alert(error.message || "Request failed");
+    }
+}
+
+// READ BY ID
+async function editStudent(id) {
+    const res = await fetch(api + "/" + id);
+    const s = await res.json();
+
+    el("id").value = s.id;
+    el("reg").value = s.registrationNumber;
+    el("name").value = s.name;
+    el("email").value = s.email;
+    el("course").value = s.course;
+}
+
+// DELETE
+async function deleteStudent(id) {
+    if (confirm("Delete this student?")) {
+        const res = await fetch(api + "/" + id, {
+            method: "DELETE"
+        });
+
+        if (res.ok) {
+            clearForm();
+            loadStudents();
+        } else {
+            alert("Delete failed");
+        }
+    }
+}
+
+// CLEAR
+function clearForm() {
+    ["id", "reg", "name", "email", "course"]
+        .forEach(id => el(id).value = "");
+}
+
+// DATABASE HEALTH
+async function checkHealth() {
+    const res = await fetch("/actuator/health");
+    const data = await res.json();
+    const db = data.components?.db;
+
+    el("health").textContent =
+        "Database Status: " + (db?.status || "UNKNOWN")
+        + " | Database: "
+        + (db?.details?.database || "Unknown");
+}
+
+loadStudents();
+checkHealth();
+</script>
+
+</body>
+</html>
