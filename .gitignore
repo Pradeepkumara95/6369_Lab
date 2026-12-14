@@ -31,3 +31,13 @@ build/
 
 ### VS Code ###
 .vscode/
+
+
+target/
+.env
+.env.*
+*.pem
+*.key
+*.zip
+.vscode/
+.idea/
